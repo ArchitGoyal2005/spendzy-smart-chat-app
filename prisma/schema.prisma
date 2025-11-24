@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String    @id @default(cuid())
+  phone      String    @unique
+  name       String?
+  expenses   Expense[]
+  categories Category[]
+  ious       IOU[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  user      User      @relation(fields: [userId], references: [id])
+  userId    String
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([name, userId])
+  @@index([userId])
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  category   Category @relation(fields: [categoryId], references: [id])
+  categoryId String
+  amount     Int
+  note       String?
+  date       DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([categoryId, date])
+}
+
+model IOU {
+  id               String         @id @default(cuid())
+  user             User           @relation(fields: [userId], references: [id])
+  userId           String
+  counterpartyName String
+  counterpartyPhone String?
+  amount           Int
+  description      String?
+  status           IOUStatus      @default(PENDING)
+  settledAmount    Int            @default(0)
+  dueDate          DateTime?
+  settlements      IOUSettlement[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([userId, status])
+  @@index([counterpartyName])
+}
+
+model IOUSettlement {
+  id         String   @id @default(cuid())
+  iou        IOU      @relation(fields: [iouId], references: [id])
+  iouId      String
+  amount     Int
+  note       String?
+  settledAt  DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([iouId])
+}
+
+enum IOUStatus {
+  PENDING
+  PARTIALLY_SETTLED
+  SETTLED
+}
